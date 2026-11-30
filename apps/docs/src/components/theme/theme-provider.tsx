@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { THEME_STORAGE_KEY } from './theme-script';
 import { useHydrated } from '@/lib/use-hydrated';
+import { withThemeTransition } from '@/lib/theme-transition';
 
 export type Theme = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
@@ -19,8 +20,9 @@ interface ThemeContextValue {
   theme: Theme;
   /** What is actually on screen right now. */
   resolvedTheme: ResolvedTheme;
-  setTheme: (theme: Theme) => void;
-  toggleTheme: () => void;
+  /** `origin` (the clicked button) enables the circular transition. */
+  setTheme: (theme: Theme, origin?: Element | null) => void;
+  toggleTheme: (origin?: Element | null) => void;
   /** False until after hydration; guards theme-dependent icons. */
   mounted: boolean;
 }
@@ -91,18 +93,34 @@ export default function ThemeProvider({
     root.style.colorScheme = resolvedTheme;
   }, [resolvedTheme]);
 
-  const setTheme = useCallback((next: Theme) => {
-    try {
-      if (next === 'system') localStorage.removeItem(THEME_STORAGE_KEY);
-      else localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {
-      // Storage blocked — the change still applies for this page view.
-    }
-    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+  const setTheme = useCallback((next: Theme, origin?: Element | null) => {
+    const apply = () => {
+      try {
+        if (next === 'system') localStorage.removeItem(THEME_STORAGE_KEY);
+        else localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // Storage blocked — the change still applies for this page view.
+      }
+      // Update the DOM synchronously so a view transition captures the new
+      // theme; the effect above keeps it in step afterwards.
+      const resolved: ResolvedTheme =
+        next === 'system'
+          ? window.matchMedia(DARK_QUERY).matches
+            ? 'dark'
+            : 'light'
+          : next;
+      const root = document.documentElement;
+      root.classList.toggle('dark', resolved === 'dark');
+      root.style.colorScheme = resolved;
+      window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+    };
+    if (origin) withThemeTransition(origin, apply);
+    else apply();
   }, []);
 
   const toggleTheme = useCallback(
-    () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'),
+    (origin?: Element | null) =>
+      setTheme(resolvedTheme === 'dark' ? 'light' : 'dark', origin),
     [resolvedTheme, setTheme],
   );
 

@@ -441,3 +441,16 @@
   color: var(--fg);
   font-weight: 600;
 }
+
+/* Circular theme switch (see lib/theme-transition.ts). */
+html.theme-vt::view-transition-old(root),
+html.theme-vt::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.theme-vt::view-transition-new(root) {
+  z-index: 2;
+}
+html.theme-vt::view-transition-old(root) {
+  z-index: 1;
+}

@@ -35,7 +35,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
             aria-checked={active}
             aria-label={`${label} theme`}
             title={`${label} theme`}
-            onClick={() => setTheme(value)}
+            onClick={(e) => setTheme(value, e.currentTarget)}
             className={cn(
               'rounded-md p-1.5 transition-colors',
               active
@@ -58,7 +58,7 @@ export function ThemeToggleButton({ className }: { className?: string }) {
   return (
     <button
       type="button"
-      onClick={toggleTheme}
+      onClick={(e) => toggleTheme(e.currentTarget)}
       aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} theme`}
       className={cn(
         'rounded-lg border border-border bg-surface p-2 text-fg-muted transition-colors hover:text-fg',
